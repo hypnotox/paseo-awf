@@ -1,9 +1,10 @@
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
-import { readAwfVersion } from "paseo-plugin-core/awf";
-import { createAdapter } from "paseo-plugin-core/runtime";
+import { AWF, type AwfProjectVersion } from "paseo-plugin-core/contracts/awf";
+import { createAdapter, invokeOperation } from "paseo-plugin-core/runtime";
 import { latestReleaseTag } from "./server/release";
 import { readCounts } from "./server/status";
-import { countsRpc, updateRpc, versionRpc } from "./shared/rpc";
+import { readAwfVersion } from "./server/version";
+import { countsRpc, updateRpc, versionRpc, versionsRpc } from "./shared/rpc";
 
 async function projectRoot({ paseo }: PluginHandlerContext, id: string) {
   const { projects } = await paseo.projects.list();
@@ -13,19 +14,33 @@ async function projectRoot({ paseo }: PluginHandlerContext, id: string) {
 }
 
 export default createAdapter({ id: "hypnotox-awf" }, (server, adapter) => {
+  server.handle(versionsRpc, async ({ serverId }, { paseo }) => {
+    const { self } = await paseo.hosts.list();
+    if (serverId !== self.serverId) throw new Error("AWF host mismatch.");
+    const entries: AwfProjectVersion[] = [];
+    for (const { projectId, projectRootPath } of (await paseo.projects.list()).projects) {
+      try {
+        const version = await readAwfVersion(projectRootPath);
+        if (version !== null) entries.push({ projectId, version });
+      } catch {
+        entries.push({ projectId, version: null });
+      }
+    }
+    return entries;
+  });
   server.handle(versionRpc, async ({ projectId }, ctx) => {
     const version = await readAwfVersion(await projectRoot(ctx, projectId));
-    return versionRpc.output.parse(await adapter.invoke(ctx.paseo, versionRpc.name, version));
+    return invokeOperation(adapter, ctx.paseo, AWF.version, version);
   });
   server.handle(countsRpc, async ({ projectId }, ctx) => {
     const root = await projectRoot(ctx, projectId);
     const version = await readAwfVersion(root);
     const snapshot = version ? { version, ...(await readCounts(root)) } : null;
-    return countsRpc.output.parse(await adapter.invoke(ctx.paseo, countsRpc.name, snapshot));
+    return invokeOperation(adapter, ctx.paseo, AWF.counts, snapshot);
   });
   server.handle(updateRpc, async ({ version }, { paseo }) => {
     const tag = await latestReleaseTag();
-    return updateRpc.output.parse(await adapter.invoke(paseo, updateRpc.name, { version, tag }));
+    return invokeOperation(adapter, paseo, AWF.update, { version, tag });
   });
   return () => {};
 });

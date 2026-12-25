@@ -5,7 +5,7 @@ import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { connectRuntime, type Daemon } from "paseo-plugin-core/runtime";
 import { expect, it, onTestFinished, vi } from "vitest";
 import contribute from "../index.server.ts";
-import { countsRpc, updateRpc, versionRpc } from "../shared/rpc.ts";
+import { countsRpc, updateRpc, versionRpc, versionsRpc } from "../shared/rpc.ts";
 
 async function setup() {
   const root = await mkdtemp(join(tmpdir(), "awf-rpc-"));
@@ -30,12 +30,18 @@ async function setup() {
   const handle = vi.fn();
   const close = contribute({ handle, addHook: () => () => {} } as unknown as PluginServerContext);
   onTestFinished(close);
-  const call = (contract: typeof versionRpc | typeof countsRpc | typeof updateRpc, input: unknown) => {
+  const call = (
+    contract: typeof versionRpc | typeof countsRpc | typeof updateRpc | typeof versionsRpc,
+    input: unknown,
+  ) => {
     const handler = handle.mock.calls.find(([rpc]) => rpc === contract)?.[1];
     return handler(contract.input.parse(input), { paseo });
   };
   return {
     root,
+    projects,
+    versions: (input: unknown) =>
+      call(versionsRpc, input).then((value: unknown) => versionsRpc.output.parse(value)),
     get: (contract: typeof versionRpc | typeof countsRpc, projectId = "here") => call(contract, { projectId }),
     update: (version: string) => call(updateRpc, { version }),
     async joinPeer(source: string) {
@@ -139,4 +145,26 @@ it("lets peers intercept snapshots and the release comparison without project de
   await peer.close();
   await expect(get(versionRpc)).resolves.toBeNull();
   await expect(update("1.0.0")).resolves.toBe("2.0.0");
+});
+
+it("lists only registered AWF markers on the requested daemon, preserving unreadable entries", async () => {
+  const { root, projects, versions } = await setup();
+  const host = { serverId: "awf-test" };
+  expect(() => versions({ ...host, path: root })).toThrow();
+  await expect(versions({ serverId: "elsewhere" })).rejects.toThrow(/host/);
+  projects.push(
+    { projectId: "missing", projectRootPath: join(root, "missing") },
+    { projectId: "broken", projectRootPath: join(root, "broken") },
+  );
+  await mkdir(join(root, "missing"));
+  await mkdir(join(root, "broken/.awf"), { recursive: true });
+  await writeFile(join(root, "broken/.awf/VERSION"), "bad");
+  await mkdir(join(root, ".awf"));
+  await writeFile(join(root, ".awf/VERSION"), "0.71.0");
+  await expect(versions(host)).resolves.toEqual([
+    { projectId: "here", version: "0.71.0" },
+    { projectId: "broken", version: null },
+  ]);
+  projects.length = 0;
+  await expect(versions(host)).resolves.toEqual([]);
 });

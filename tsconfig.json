@@ -4,5 +4,13 @@
     "jsx": "react-jsx",
     "lib": ["ES2023", "DOM"]
   },
-  "include": ["*.ts", "*.tsx", "scripts/**/*.ts", "server/**/*.ts", "shared/**/*.ts", "tests/**/*.ts"]
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "client/**/*.ts",
+    "scripts/**/*.ts",
+    "server/**/*.ts",
+    "shared/**/*.ts",
+    "tests/**/*.ts"
+  ]
 }

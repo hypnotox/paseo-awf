@@ -15,7 +15,7 @@ Both document counts skip reserved index and log files. For registered Git workt
 
 Opening or refreshing the details asks GitHub for the latest public AWF release. The request sends no project paths, contents or installed version. Local counts work offline. The plugin never runs the repository's launcher, modifies project files, or stores agent associations.
 
-AWF includes [core](https://github.com/hypnotox/paseo-plugin-core/blob/v0.3.0/runtime.md) and works on its own. When other participating plugins join the same daemon, they share a worker led by the newest active core. Trusted plugins can transform or veto the version (`awf.version`), the version and counts (`awf.counts`), or the installed version and release tag before comparison (`awf.update`).
+AWF includes [core](https://github.com/hypnotox/paseo-plugin-core/blob/main/runtime.md) and works on its own. When other participating plugins join the same daemon, they share a worker led by the newest active core. Trusted plugins can transform or veto the version (`awf.version`), the version and counts (`awf.counts`), or the installed version and release tag before comparison (`awf.update`).
 
 The plugin reads files, runs Git and contacts GitHub before calling the worker. Hooks receive no project IDs, paths or document contents from AWF. Core keeps runtime membership in SQLite under `~/.paseo-plugin-core`.
 
@@ -31,7 +31,7 @@ paseo plugin ls hypnotox-awf
 
 Allow **AWF** in each Paseo app where you want the pill. After changing the source, run `npm run check` and reload the plugin with `paseo plugin reload hypnotox-awf`.
 
-For version badges across projects and the **AWF adopters** filter, use [Better Projects](https://github.com/hypnotox/paseo-better-projects). Each plugin works independently and uses the same [core](https://github.com/hypnotox/paseo-plugin-core) reader.
+For version badges across projects and the **AWF adopters** filter, use [Better Projects](https://github.com/hypnotox/paseo-better-projects). Allow Better Projects where you open Projects. Install AWF 0.3.0 or later on each host whose badges you want to see and allow it in the app. AWF provides Better Projects with a list of registered project IDs and renderer versions from that host. Missing markers are omitted and unreadable markers have a null version. This batch lookup runs locally without GitHub or worker hooks. The AWF pill works independently of Better Projects.
 
 ## Development and releases
 

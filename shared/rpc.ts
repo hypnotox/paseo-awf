@@ -1,25 +1,32 @@
 import { defineRpc } from "@getpaseo/plugin";
+import {
+  AWF,
+  type AwfProjectVersion,
+  type AwfStatus,
+  isAwfProjectVersions,
+} from "paseo-plugin-core/contracts/awf";
 import { z } from "zod";
 
 const project = z.strictObject({ projectId: z.string().min(1) });
 const version = z.string().min(1);
-const count = z.number().int().nonnegative().nullable();
-export const versionRpc = defineRpc({ name: "awf.version", input: project, output: version.nullable() });
-export const countsRpc = defineRpc({
-  name: "awf.counts",
+export const versionRpc = defineRpc({
+  name: AWF.version.name,
   input: project,
-  output: z
-    .object({
-      version,
-      efforts: count,
-      worktrees: count,
-      topics: count,
-      pending: count,
-    })
-    .nullable(),
+  output: z.custom<string | null>(AWF.version.isResult),
+});
+export const countsRpc = defineRpc({
+  name: AWF.counts.name,
+  input: project,
+  output: z.custom<AwfStatus | null>(AWF.counts.isResult),
 });
 export const updateRpc = defineRpc({
-  name: "awf.update",
+  name: AWF.update.name,
   input: z.strictObject({ version: version.max(256) }),
-  output: version.nullable(),
+  output: z.custom<string | null>(AWF.update.isResult),
+});
+
+export const versionsRpc = defineRpc({
+  name: "awf.versions",
+  input: z.strictObject({ serverId: z.string().min(1) }),
+  output: z.custom<AwfProjectVersion[]>(isAwfProjectVersions),
 });

@@ -16,7 +16,7 @@
     "check": "npm run bundle:check && biome check --error-on-warnings && npm run typecheck && npm test"
   },
   "dependencies": {
-    "paseo-plugin-core": "git+https://github.com/hypnotox/paseo-plugin-core.git#v0.3.0",
+    "paseo-plugin-core": "git+https://github.com/hypnotox/paseo-plugin-core.git#v0.4.0",
     "yaml": "^2.9.0"
   },
   "devDependencies": {

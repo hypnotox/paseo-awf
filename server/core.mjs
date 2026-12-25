@@ -253,31 +253,31 @@ var require_semver = __commonJS({
       return true;
     };
     var SemVer = class _SemVer {
-      constructor(version, options) {
+      constructor(version2, options) {
         options = parseOptions(options);
-        if (version instanceof _SemVer) {
-          if (version.loose === !!options.loose && version.includePrerelease === !!options.includePrerelease) {
-            return version;
+        if (version2 instanceof _SemVer) {
+          if (version2.loose === !!options.loose && version2.includePrerelease === !!options.includePrerelease) {
+            return version2;
           } else {
-            version = version.version;
+            version2 = version2.version;
           }
-        } else if (typeof version !== "string") {
-          throw new TypeError(`Invalid version. Must be a string. Got type "${typeof version}".`);
+        } else if (typeof version2 !== "string") {
+          throw new TypeError(`Invalid version. Must be a string. Got type "${typeof version2}".`);
         }
-        if (version.length > MAX_LENGTH) {
+        if (version2.length > MAX_LENGTH) {
           throw new TypeError(
             `version is longer than ${MAX_LENGTH} characters`
           );
         }
-        debug("SemVer", version, options);
+        debug("SemVer", version2, options);
         this.options = options;
         this.loose = !!options.loose;
         this.includePrerelease = !!options.includePrerelease;
-        const m = version.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
+        const m = version2.trim().match(options.loose ? re[t.LOOSE] : re[t.FULL]);
         if (!m) {
-          throw new TypeError(`Invalid Version: ${version}`);
+          throw new TypeError(`Invalid Version: ${version2}`);
         }
-        this.raw = version;
+        this.raw = version2;
         this.major = +m[1];
         this.minor = +m[2];
         this.patch = +m[3];
@@ -548,12 +548,12 @@ var require_parse = __commonJS({
   "node_modules/semver/functions/parse.js"(exports, module) {
     "use strict";
     var SemVer = require_semver();
-    var parse = (version, options, throwErrors = false) => {
-      if (version instanceof SemVer) {
-        return version;
+    var parse = (version2, options, throwErrors = false) => {
+      if (version2 instanceof SemVer) {
+        return version2;
       }
       try {
-        return new SemVer(version, options);
+        return new SemVer(version2, options);
       } catch (er) {
         if (!throwErrors) {
           return null;
@@ -570,8 +570,8 @@ var require_valid = __commonJS({
   "node_modules/semver/functions/valid.js"(exports, module) {
     "use strict";
     var parse = require_parse();
-    var valid2 = (version, options) => {
-      const v = parse(version, options);
+    var valid2 = (version2, options) => {
+      const v = parse(version2, options);
       return v ? v.version : null;
     };
     module.exports = valid2;
@@ -583,17 +583,36 @@ function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// server/feature.ts
-var import_gt = __toESM(require_gt(), 1);
-var import_valid = __toESM(require_valid(), 1);
+// node_modules/paseo-plugin-core/dist/contracts/awf.js
 function isVersion(value) {
   return typeof value === "string" && value.length > 0 && value.length <= 256;
 }
-function isCount(value) {
+function version(value) {
+  return value === null || isVersion(value);
+}
+function count(value) {
   return value === null || typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
+function status(value) {
+  return value === null || isRecord(value) && isVersion(value.version) && count(value.efforts) && count(value.worktrees) && count(value.topics) && count(value.pending);
+}
+var AWF = {
+  version: { name: "awf.version", isInput: version, isResult: version },
+  counts: { name: "awf.counts", isInput: status, isResult: status },
+  update: {
+    name: "awf.update",
+    isInput(value) {
+      return isRecord(value) && isVersion(value.version) && typeof value.tag === "string";
+    },
+    isResult: version
+  }
+};
+
+// server/feature.ts
+var import_gt = __toESM(require_gt(), 1);
+var import_valid = __toESM(require_valid(), 1);
 function release(input) {
-  if (!isRecord(input) || !isVersion(input.version) || typeof input.tag !== "string") {
+  if (!AWF.update.isInput(input)) {
     throw new Error("Expected an AWF version and a release tag");
   }
   const latest = (0, import_valid.default)(input.tag);
@@ -602,29 +621,25 @@ function release(input) {
 }
 var feature_default = {
   operations: {
-    "awf.version": {
-      validate(version) {
-        if (version !== null && !isVersion(version)) throw new Error("Invalid AWF version");
+    [AWF.version.name]: {
+      validate(version2) {
+        if (!AWF.version.isInput(version2)) throw new Error("Invalid AWF version");
       },
-      execute: (version) => version
+      execute: (version2) => version2
     },
-    "awf.counts": {
-      validate(status) {
-        if (status === null) return;
-        if (!isRecord(status) || !isVersion(status.version)) throw new Error("Invalid AWF status");
-        for (const key of ["efforts", "worktrees", "topics", "pending"]) {
-          if (!isCount(status[key])) throw new Error(`Invalid AWF count for ${key}`);
-        }
+    [AWF.counts.name]: {
+      validate(status2) {
+        if (!AWF.counts.isInput(status2)) throw new Error("Invalid AWF counts");
       },
-      execute: (status) => status
+      execute: (status2) => status2
     },
-    "awf.update": {
+    [AWF.update.name]: {
       validate(input) {
         release(input);
       },
       execute(input) {
-        const { latest, version } = release(input);
-        return (0, import_gt.default)(latest, version) ? latest : null;
+        const { latest, version: version2 } = release(input);
+        return (0, import_gt.default)(latest, version2) ? latest : null;
       }
     }
   }

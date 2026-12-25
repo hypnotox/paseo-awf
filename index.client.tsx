@@ -9,6 +9,7 @@ import {
 import { ComposerPill, Icon } from "@getpaseo/plugin/client/ui";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { provideVersions } from "./client/provider";
 import { countsRpc, updateRpc, versionRpc } from "./shared/rpc";
 
 const fields = [
@@ -159,6 +160,16 @@ function ProjectStatus({ workspaceId, openPopover }: PluginComposerPillItemProps
   const id = useWorkspace(workspaceId, (workspace) => workspace.projectId);
   return id ? <Badge key={id} projectId={id} openPopover={openPopover} /> : null;
 }
-const contribute: PluginClientContribution = (client) =>
-  client.addComposerPillItem({ id: "status", title: "AWF project status", Component: ProjectStatus });
+const contribute: PluginClientContribution = (client) => {
+  const removePill = client.addComposerPillItem({
+    id: "status",
+    title: "AWF project status",
+    Component: ProjectStatus,
+  });
+  const stop = provideVersions(client);
+  return () => {
+    stop();
+    return removePill();
+  };
+};
 export default contribute;
