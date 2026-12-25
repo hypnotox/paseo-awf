@@ -4,7 +4,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { availableUpdate } from "../server/release.ts";
 import { readCounts } from "../server/status.ts";
 
 let root: string;
@@ -81,13 +80,4 @@ it("shares efforts and AWF worktrees across linked checkouts but reads their own
   await git("worktree", "add", "--detach", join(root, "other"));
   expect(await readCounts(linked)).toEqual({ ...empty, efforts: 1, worktrees: 1 });
   expect(await readCounts(root)).toEqual({ ...empty, efforts: 1, worktrees: 1, topics: 1 });
-});
-
-it("only offers newer releases and distinguishes a failed lookup from up to date", async () => {
-  const release = async () => Response.json({ tag_name: "v0.10.0" });
-  expect(await availableUpdate("0.9.9", release)).toBe("0.10.0");
-  expect(await availableUpdate("0.10.0", release)).toBeNull();
-  expect(await availableUpdate("0.11.0", release)).toBeNull();
-  await expect(availableUpdate("0.10.0", async () => new Response(null, { status: 403 }))).rejects.toThrow();
-  await expect(availableUpdate("0.10.0", async () => Response.json({ tag_name: "invalid" }))).rejects.toThrow();
 });

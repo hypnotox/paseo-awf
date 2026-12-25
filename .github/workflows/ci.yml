@@ -4,4 +4,11 @@ permissions:
   contents: read
 jobs:
   gate:
-    uses: hypnotox/paseo-plugin-core/.github/workflows/plugin-ci.yml@973950c958e14347115f00fdb85d8fa18f835f79
+    uses: hypnotox/paseo-plugin-core/.github/workflows/plugin-ci.yml@3a6c692e0352e00a61857afd878c933aeafaa7f0 # v0.3.0
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    needs: gate
+    permissions:
+      contents: write
+    uses: hypnotox/paseo-plugin-core/.github/workflows/plugin-release.yml@533d9598b55fea26608c7ff7a8cce314827ff284
