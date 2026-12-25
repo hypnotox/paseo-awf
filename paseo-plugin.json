@@ -1,0 +1,9 @@
+{
+  "id": "hypnotox-awf",
+  "name": "AWF",
+  "description": "View the project's AWF version, available update, efforts, worktrees, topics and pending decisions.",
+  "build": [["npm", "ci", "--omit=dev", "--ignore-scripts"]],
+  "requirements": {
+    "paseo": ">=0.22.4"
+  }
+}

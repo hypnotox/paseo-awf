@@ -1,0 +1,7 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  gate:
+    uses: hypnotox/paseo-plugin-core/.github/workflows/plugin-ci.yml@973950c958e14347115f00fdb85d8fa18f835f79

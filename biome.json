@@ -1,0 +1,9 @@
+{
+  "extends": ["paseo-plugin-core/config/biome-base.json"],
+  "files": {
+    "includes": ["*.ts", "*.tsx", "*.json", "server/**", "shared/**", "tests/**"]
+  },
+  "formatter": {
+    "lineWidth": 115
+  }
+}
