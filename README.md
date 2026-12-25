@@ -2,6 +2,8 @@
 
 Open an agent in a project that uses [Agentic Workflows](https://github.com/hypnotox/agentic-workflows). The **AWF** pill above the composer shows the renderer version recorded in `.awf/VERSION` at the registered project root. Press it to see the project status. **Refresh** rereads the files and checks for a newer release.
 
+Part of [paseo-plugins](https://github.com/hypnotox/paseo-plugins), a catalog of published Paseo plugins.
+
 | Display | Source |
 | --- | --- |
 | Active efforts | Valid effort directories with a regular `memory.md` under `.awf/efforts`, including paused discussions |
